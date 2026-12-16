@@ -1,8 +1,7 @@
 # Twitter Entity Sentiment Analysis
 
 **Live app:** https://samikshaa.shinyapps.io/twitter-sentiment/
-**Report:** https://YOUR-GITHUB-USERNAME.github.io/twitter-sentiment-analysis/
-
+**Report:** https://samiksha89.github.io/twitter-sentiment-analysis/
 Which games and brands get the most negative reactions on Twitter, and can we predict the sentiment of a tweet toward an entity?
 
 ## Dataset
