@@ -1,0 +1,83 @@
+---
+title: "Twitter Entity Sentiment Analysis"
+author: Samiksha Yadav
+output:
+  html_document:
+    toc: true
+    theme: flatly
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(tidyverse)
+tweets <- read_csv("data/tweets_clean.csv")
+sent_cols <- c(Positive = "#2E8B57", Negative = "#D1495B",
+               Neutral = "#8D99AE", Irrelevant = "#EDAE49")
+```
+
+## 1. Problem
+Which games and brands get the most negative reactions on Twitter, and can we predict the sentiment of a tweet toward an entity?
+
+## 2. Data
+About 70,000 tweets across 32 entities (games and brands), labeled Positive, Negative, Neutral, or Irrelevant. Cleaning removed missing text, duplicates, links, mentions, and punctuation.
+
+## 3. Sentiment by entity
+
+```{r, fig.width=10, fig.height=8}
+plot_data <- tweets |>
+  count(Entity, Sentiment) |>
+  group_by(Entity) |>
+  mutate(share = n / sum(n)) |>
+  ungroup() |>
+  mutate(Entity = fct_reorder(Entity, share * (Sentiment == "Negative"), .fun = sum),
+         Sentiment = factor(Sentiment,
+                            levels = c("Irrelevant", "Positive", "Neutral", "Negative")))
+
+ggplot(plot_data, aes(Entity, share, fill = Sentiment)) +
+  geom_col(width = 0.8) +
+  scale_fill_manual(values = sent_cols) +
+  scale_y_continuous(labels = scales::percent) +
+  coord_flip() +
+  guides(fill = guide_legend(reverse = TRUE)) +
+  labs(title = "Sentiment by entity",
+       subtitle = "Sorted by share of negative tweets",
+       x = NULL, y = "Share of tweets", fill = NULL) +
+  theme_minimal(base_size = 13) +
+  theme(plot.title = element_text(face = "bold", size = 16),
+        legend.position = "bottom",
+        panel.grid.major.y = element_blank())
+```
+
+**Key insights**
+
+- **Negativity varies widely by entity.** MaddenNFL has the highest share of negative tweets (72%), followed by NBA2K (63.1%), FIFA (50.3%), TomClancysRainbowSix (48%), and Verizon (46.3%). RedDeadRedemption has the lowest (13.5%), about 5 times lower than MaddenNFL.
+- **Sports titles lead the negative list.** The top three entities are annual sports games. A possible reason is complaints about bugs, servers, and small yearly changes, but this dataset cannot confirm the cause.
+- **Consumer brands also attract complaints.** Verizon (46.3%) is as negative as many games, which suggests customer service and network issues drive its tweets.
+- **Story-driven and popular titles are the least negative.** RedDeadRedemption (13.5%), WorldOfCraft (14.5%), CS-GO (15%), Xbox (16.2%), and Cyberpunk2077 (16.7%) all stay below 17%.
+
+## 4. Models
+
+| Model | Accuracy | Macro F1 |
+|---|---|---|
+| 1. Text only | 0.490 | 0.416 |
+| 2. Text + entity | 0.491 | 0.474 |
+| 3. Rare words removed, stronger penalty (final) | 0.502 | 0.467 |
+
+The data was split by tweet Id, so near-duplicate tweets never appear in both the training and test sets. This gives a lower but honest score. Many public notebooks on this dataset report much higher accuracy because of that leakage.
+
+## 5. What drives each sentiment
+
+```{r, out.width="100%"}
+knitr::include_graphics("outputs/model_top_words_final.png")
+```
+
+Positive words are praise (fun, masterpiece, love). Negative words are complaints (fix, crashing, problem). Neutral words are news and commerce language (deals, selling, article). Some top words, such as `summoners` and `bfdb`, are entity markers rather than feelings.
+
+## 6. Limitations
+
+- Sarcasm and very short tweets are hard for word-based models.
+- Sentiment depends on the entity, which the model only partly captures.
+- Labels may contain noise.
+
+## 7. Conclusion
+Sentiment toward the 32 entities differs strongly, from 72% negative tweets for MaddenNFL to 13.5% for RedDeadRedemption. A regularized multinomial model with text and entity features reached 50.2% accuracy and a macro F1 of 0.467 on a split that keeps near-duplicate tweets apart. Entity names were useful predictors, and the top words showed clear praise and complaint language. Next steps would be testing models that handle word order and context, such as transformers, and measuring sentiment trends over time.

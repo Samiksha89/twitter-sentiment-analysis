@@ -1,0 +1,11 @@
+name: twitter-sentiment
+title:
+username: samikshaa
+account: samikshaa
+server: shinyapps.io
+hostUrl: https://api.shinyapps.io/v1
+appId: 18652224
+appGuid:
+bundleId: 12955350
+url: https://samikshaa.shinyapps.io/twitter-sentiment/
+version: 1
